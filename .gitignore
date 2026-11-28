@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+# Django
+*.log
+local_settings.py
+# Maven/Java
+target/
+*.class
+*.jar
+*.war
+# IDEs
+.idea/
+.vscode/
+# OS files
+.DS_Store
+Thumbs.db
+# Local Maven repo
+.m2/
+# Docker
+*.env
+Dockerfile
+docker-compose.yml
