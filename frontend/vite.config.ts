@@ -6,15 +6,16 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      // Proxy API calls to back‑ends during dev
+      // Proxy API calls to back-ends during dev
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        // rewrite: (path) => path.replace(/^\/api/, ''), // optional
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
       '/pricing': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/pricing/, ''),
       },
     },
   },
