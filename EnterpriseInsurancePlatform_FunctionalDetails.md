@@ -16,8 +16,8 @@ The **EnterpriseInsurancePlatform** is a multi‑service insurance application c
 | **core‑policy‑service** | Java 17, Spring Boot | CRUD for policies, premium calculations, validation rules | `com.insurance.PolicyApplication` (runs on `http://localhost:8080`) |
 | **analytics‑pricing‑service** | Python 3.11, Django | Pricing analytics, rule‑based premium simulations, CSV/JSON export | `manage.py runserver 0.0.0.0:8000` |
 | **frontend** | JavaScript (React), Nginx | UI for agents & customers, consumes the two APIs via `/api/**` proxy | Served on `http://localhost:3000` |
-| **postgres** | PostgreSQL 15 | Stores policy, customer, premium, and analytics data | `postgres://postgres:postgres@db:5432/enterprise_insurance` |
-| **redis** | Redis 7 | Session cache, background‑job queue (Celery) for analytics | `redis://redis:6379/0` |
+| **postgres** | PostgreSQL 15 | Stores policy, customer, premium, and analytics data | `postgres://postgres:password@postgres:5432/insurance_db` |
+| **redis** | Redis 7 | Cache (background jobs planned) | `redis://redis:6379/0` |
 
 ---
 ## 3. Docker‑Compose Set‑up (local dev)
@@ -27,7 +27,7 @@ services:
   core-policy-service   # Spring Boot (8080)
   analytics-pricing-service # Django (8000)
   frontend               # React dev server (3000)
-  db                     # PostgreSQL (5432)
+  postgres               # PostgreSQL (5432)
   redis                  # Redis (6379)
 ```
 ### How to start locally (Windows PowerShell)
@@ -46,15 +46,16 @@ The UI will be reachable at **http://localhost:3000**.  API endpoints are proxie
 ### Stopping & cleaning
 ```powershell
 docker compose down --remove-orphans
-# optional: delete volumes to start from a clean DB
-docker volume prune -f
+# Data stays in the postgres-data volume.
+# Only if you want to wipe the database and start fresh:
+# docker compose down -v
 ```
 ---
 ## 4. Running Tests Locally
 ```powershell
 # Spring Boot unit/integration tests
 cd core-policy-service
-./mvnw test
+mvn test
 
 # Django tests
 cd ../analytics-pricing-service

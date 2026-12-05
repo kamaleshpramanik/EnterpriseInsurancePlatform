@@ -1,20 +1,30 @@
 spring:
+  application:
+    name: core-policy-service
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:5432/insurance_db
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:insurance_db}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:password}
-    driver-class-name: org.postgresql.Driver
   jpa:
+    open-in-view: false
     hibernate:
-      ddl-auto: none
-    show-sql: true
+      # Flyway owns the schema; Hibernate only checks that entities match it.
+      ddl-auto: validate
+    show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-
-redis:
-  host: ${REDIS_HOST:localhost}
-  port: ${REDIS_PORT:6379}
+        default_schema: ${DB_SCHEMA:policy}
+  flyway:
+    enabled: true
+    # Core service tables live in their own schema so they never clash with
+    # the Django tables of analytics-pricing-service in the shared database.
+    schemas: ${DB_SCHEMA:policy}
+    default-schema: ${DB_SCHEMA:policy}
+    create-schemas: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
 jwt:
   secret: ${JWT_SECRET:changeMeToSecureRandom}
@@ -25,6 +35,9 @@ management:
     web:
       exposure:
         include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 server:
   port: 8080

@@ -1,0 +1,86 @@
+# Local development stack. Start everything with:
+#   docker compose up --build -d
+# Then open http://localhost:3000
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: insurance_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      # Database files live in this named volume and survive container rebuilds.
+      # They are deleted only by "docker compose down -v" or "docker volume prune".
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  core-policy-service:
+    build:
+      context: ./core-policy-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: insurance_db
+      DB_USER: postgres
+      DB_PASSWORD: password
+      REDIS_HOST: redis
+      JAVA_OPTS: -Xmx512m
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  analytics-pricing-service:
+    build:
+      context: ./analytics-pricing-service
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: insurance_db
+      DB_USER: postgres
+      DB_PASSWORD: password
+      DJANGO_DEBUG: "True"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      core-policy-service:
+        condition: service_healthy
+      analytics-pricing-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
