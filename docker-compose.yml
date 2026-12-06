@@ -43,6 +43,8 @@ services:
       DB_USER: postgres
       DB_PASSWORD: password
       REDIS_HOST: redis
+      JWT_SECRET: local-dev-secret-change-me
+      SEED_DEMO_DATA: "true"
       JAVA_OPTS: -Xmx512m
     ports:
       - "8080:8080"
