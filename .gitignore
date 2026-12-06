@@ -16,12 +16,18 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
-# Local Maven repo
+# Local Maven repos
 .m2/
-# Docker
+.m2_local/
+.m2_repo/
+# Secrets
+.env
 *.env
-Dockerfile
-docker-compose.yml
 
+# Frontend
 node_modules/
+dist/
 *.zip
+
+# Personal documents
+my related doc - not to be cloned/
