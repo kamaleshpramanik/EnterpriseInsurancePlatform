@@ -7,10 +7,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.when;
+
+import com.insure.app.pricing.PremiumQuote;
+import com.insure.app.pricing.PricingClient;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +35,13 @@ class ApiFlowTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @MockBean PricingClient pricing;
+
+    @BeforeEach
+    void pricingQuotes() {
+        when(pricing.quote(any(), any(), any(), any(), any(), anyInt()))
+                .thenReturn(new PremiumQuote(new BigDecimal("15000"), new BigDecimal("2700"), new BigDecimal("17700")));
+    }
 
     private String login(String user) throws Exception {
         String body = mvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -87,6 +103,7 @@ class ApiFlowTest {
         long policyId = policy.get("id").asLong();
         mvc.perform(get("/policies/" + policyId).header("Authorization", agent))
                 .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.premium").value(17700.0))
                 .andExpect(jsonPath("$.policyNumber", startsWith("POL-")));
         call(underwriter, "POST", "/policies/" + policyId + "/activate", null, 200);
 

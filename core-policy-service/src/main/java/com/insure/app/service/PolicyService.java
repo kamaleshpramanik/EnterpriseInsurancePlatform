@@ -4,6 +4,9 @@ import com.insure.app.domain.Customer;
 import com.insure.app.domain.KycStatus;
 import com.insure.app.domain.Policy;
 import com.insure.app.domain.PolicyStatus;
+import com.insure.app.pricing.PremiumQuote;
+import com.insure.app.pricing.PricingClient;
+import com.insure.app.repository.ClaimEventRepository;
 import com.insure.app.repository.PolicyRepository;
 import com.insure.app.service.exception.BusinessRuleException;
 import com.insure.app.service.exception.NotFoundException;
@@ -34,11 +37,16 @@ public class PolicyService {
 
     private final PolicyRepository policies;
     private final CustomerService customerService;
+    private final PricingClient pricing;
+    private final ClaimEventRepository claimEvents;
     private final Clock clock;
 
-    public PolicyService(PolicyRepository policies, CustomerService customerService, Clock clock) {
+    public PolicyService(PolicyRepository policies, CustomerService customerService, PricingClient pricing,
+                         ClaimEventRepository claimEvents, Clock clock) {
         this.policies = policies;
         this.customerService = customerService;
+        this.pricing = pricing;
+        this.claimEvents = claimEvents;
         this.clock = clock;
     }
 
@@ -56,7 +64,8 @@ public class PolicyService {
         p.setEffectiveDate(request.effectiveDate());
         p.setExpiryDate(request.expiryDate());
         p.setCoverageAmount(request.coverageAmount());
-        p.setPremium(request.premium());
+        // An explicit premium is an underwriter override; otherwise the pricing service rates it.
+        p.setPremium(request.premium() != null ? request.premium() : price(p, 0));
         p.setStatus(PolicyStatus.PENDING);
         p.setPolicyNumber(nextNumber());
         return PolicyResponse.from(policies.save(p));
@@ -75,6 +84,9 @@ public class PolicyService {
     public PolicyResponse activate(Long id) {
         Policy p = find(id);
         requireStatus(p, PolicyStatus.PENDING, "activated");
+        if (p.getPremium() == null) {
+            throw new BusinessRuleException("Policy " + p.getPolicyNumber() + " has no premium yet");
+        }
         if (p.getExpiryDate().isBefore(today())) {
             throw new BusinessRuleException("Policy " + p.getPolicyNumber() + " has already passed its expiry date");
         }
@@ -111,6 +123,9 @@ public class PolicyService {
         next.setCoverageAmount(old.getCoverageAmount());
         next.setStatus(PolicyStatus.PENDING);
         next.setRenewedFrom(old);
+        // One claim-free year of no-claim discount if no claim was approved on the old term.
+        boolean claimFree = !claimEvents.existsByClaimPolicyIdAndEventType(old.getId(), "APPROVED");
+        next.setPremium(price(next, claimFree ? 1 : 0));
         next.setPolicyNumber(nextNumber());
         return PolicyResponse.from(policies.save(next));
     }
@@ -128,6 +143,12 @@ public class PolicyService {
             log.info("Marked {} overdue policies as EXPIRED", count);
         }
         return count;
+    }
+
+    private java.math.BigDecimal price(Policy p, int noClaimYears) {
+        PremiumQuote q = pricing.quote(p.getProductCode(), p.getCoverageAmount(), p.getCustomer().getDateOfBirth(),
+                p.getEffectiveDate(), p.getExpiryDate(), noClaimYears);
+        return q.totalPremium();
     }
 
     Policy find(Long id) {
