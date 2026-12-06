@@ -19,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,11 +42,13 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final PolicyService policies;
     private final ClaimService claims;
     private final Clock clock;
+    private final JdbcTemplate jdbc;
     private final boolean seedBusinessData;
     private final String demoPassword;
 
     public DemoDataSeeder(AppUserRepository users, CustomerRepository customerRepo, PasswordEncoder encoder,
                           CustomerService customers, PolicyService policies, ClaimService claims, Clock clock,
+                          JdbcTemplate jdbc,
                           @Value("${app.seed-demo-data:true}") boolean seedBusinessData,
                           @Value("${app.demo-password:demo123}") String demoPassword) {
         this.users = users;
@@ -55,6 +58,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.policies = policies;
         this.claims = claims;
         this.clock = clock;
+        this.jdbc = jdbc;
         this.seedBusinessData = seedBusinessData;
         this.demoPassword = demoPassword;
     }
@@ -115,6 +119,21 @@ public class DemoDataSeeder implements CommandLineRunner {
         claims.assign(c5, adjuster.id(), admin);
         claims.approve(c5, "Police report matched", adjuster);
         claims.close(c5, "Payment released", adjuster);                            // CLOSED
+
+        // Spread the sample workflow over realistic dates (the day after each incident onwards),
+        // so the dashboard shows claims per month and a real decision time.
+        jdbc.update("""
+            update claims set created_at = incident_date + interval '1 day 10 hours'
+            """);
+        jdbc.update("""
+            update claim_events e set event_ts = c.incident_date + interval '1 day' + case e.event_type
+                when 'FILED' then interval '10 hours'
+                when 'ASSIGNED' then interval '1 day 2 hours'
+                when 'APPROVED' then interval '3 days 5 hours'
+                when 'REJECTED' then interval '2 days 7 hours'
+                else interval '6 days' end
+            from claims c where c.id = e.claim_id
+            """);
     }
 
     private long customer(String email, String first, String last, String dob, String city, KycStatus kyc) {

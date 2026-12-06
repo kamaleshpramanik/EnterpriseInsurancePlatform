@@ -17,7 +17,7 @@ docker compose up --build -d
 docker compose ps        # all services should be "healthy"
 ```
 
-Then open **http://localhost:3000**. The home page shows the health of both back-end services.
+Then open **http://localhost:3000** and sign in as one of the demo users below (password `demo123`).
 
 If `docker compose` is not recognised on Windows, use `docker-compose` (with a hyphen) instead.
 
@@ -37,6 +37,21 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/premium/calculate/ -
 ```
 
 Stop the stack with `docker compose down`. Your data is kept in the `postgres-data` volume. `docker compose down -v` deletes the database.
+
+## Web app
+
+| Dashboard | New policy with live quote |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![New policy](docs/screenshots/new-policy-quote.png) |
+| **Claim with audit trail** | **Policies** |
+| ![Claim detail](docs/screenshots/claim-detail.png) | ![Policies](docs/screenshots/policies.png) |
+
+- **Dashboard:** gross written premium, loss ratio, active policies, open claims, average claim decision time; premium by product, claims per month, loss ratio by product, pipeline by status.
+- **Customers:** search, register, verify or reject KYC.
+- **Policies:** issue with a live premium quote (age band, term, tax breakdown), activate, cancel, renew.
+- **Claims:** file, assign an adjuster, approve or reject with notes, close, and see the full audit trail.
+
+What each user sees and can do depends on their role. The UI is React 18 + TypeScript + Vite, served by nginx in Docker; for live reload run `npm install` and `npm run dev` in `frontend/` while the back ends run in Docker.
 
 ## Core policy API
 
