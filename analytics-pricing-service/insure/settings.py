@@ -109,3 +109,16 @@ REST_FRAMEWORK = {
         'rest_framework.parsers.JSONParser',
     ),
 }
+
+# Shared with core-policy-service: tokens it issues are accepted here.
+JWT_SECRET = os.getenv('JWT_SECRET', 'local-dev-secret-change-me')
+
+# Schema that holds core-policy-service's tables in the shared database.
+CORE_DB_SCHEMA = os.getenv('CORE_DB_SCHEMA', 'policy')
+
+# Redis cache for analytics; falls back to in-memory when REDIS_URL is not set (e.g. tests).
+if os.getenv('REDIS_URL'):
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+                          'LOCATION': os.getenv('REDIS_URL')}}
+else:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}

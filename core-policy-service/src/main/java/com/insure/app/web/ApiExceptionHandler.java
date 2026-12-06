@@ -1,5 +1,6 @@
 package com.insure.app.web;
 
+import com.insure.app.pricing.PricingUnavailableException;
 import com.insure.app.service.exception.BusinessRuleException;
 import com.insure.app.service.exception.NotFoundException;
 import java.util.stream.Collectors;
@@ -26,6 +27,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     ProblemDetail businessRule(BusinessRuleException e) {
         return problem(HttpStatus.CONFLICT, "Business rule violated", e.getMessage());
+    }
+
+    @ExceptionHandler(PricingUnavailableException.class)
+    ProblemDetail pricingDown(PricingUnavailableException e) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Pricing unavailable", e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

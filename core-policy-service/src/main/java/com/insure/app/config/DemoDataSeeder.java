@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * On first start: creates one demo user per role, and (unless app.seed-demo-data=false)
  * sample customers, policies and claims in every workflow state. Runs only on an empty
  * database, so it never overwrites real data. Wipe the volume to get a fresh demo.
+ * Premiums are given explicitly so seeding does not depend on the pricing service being up.
  */
 @Component
 public class DemoDataSeeder implements CommandLineRunner {
@@ -91,7 +92,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         long priyaHome = activePolicy(priya, "HOME", today.minusMonths(8), 5_000_000, 40_000);
         long rahulLife = activePolicy(rahul, "LIFE", today.minusYears(1).plusMonths(2), 10_000_000, 30_000);
         policies.create(new PolicyRequest(meera, "AUTO", today.plusDays(7), today.plusDays(7).plusYears(1),
-                new BigDecimal("800000"), null));                                  // PENDING
+                new BigDecimal("800000"), new BigDecimal("28320")));               // PENDING
         long meeraHome = activePolicy(meera, "HOME", today.minusMonths(5), 3_000_000, 24_000);
         policies.cancel(meeraHome);                                                // CANCELLED
 

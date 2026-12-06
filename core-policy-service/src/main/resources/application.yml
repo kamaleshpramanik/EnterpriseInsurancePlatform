@@ -36,6 +36,9 @@ app:
   seed-demo-data: ${SEED_DEMO_DATA:true}
   demo-password: ${DEMO_PASSWORD:demo123}
 
+pricing:
+  base-url: ${PRICING_SERVICE_URL:http://localhost:8000}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
