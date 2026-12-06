@@ -2,7 +2,7 @@ spring:
   application:
     name: core-policy-service
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:insurance_db}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:insurance_db}?currentSchema=${DB_SCHEMA:policy}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:password}
   jpa:
@@ -27,8 +27,21 @@ spring:
       port: ${REDIS_PORT:6379}
 
 jwt:
-  secret: ${JWT_SECRET:changeMeToSecureRandom}
-  expirationMs: 86400000
+  # Override JWT_SECRET outside local development.
+  secret: ${JWT_SECRET:local-dev-secret-change-me}
+  expirationMs: ${JWT_EXPIRATION_MS:28800000}   # 8 hours
+
+app:
+  # Creates sample customers, policies and claims on an empty database.
+  seed-demo-data: ${SEED_DEMO_DATA:true}
+  demo-password: ${DEMO_PASSWORD:demo123}
+
+pricing:
+  base-url: ${PRICING_SERVICE_URL:http://localhost:8000}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
 
 management:
   endpoints:

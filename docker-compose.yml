@@ -43,6 +43,9 @@ services:
       DB_USER: postgres
       DB_PASSWORD: password
       REDIS_HOST: redis
+      JWT_SECRET: local-dev-secret-change-me
+      PRICING_SERVICE_URL: http://analytics-pricing-service:8000
+      SEED_DEMO_DATA: "true"
       JAVA_OPTS: -Xmx512m
     ports:
       - "8080:8080"
@@ -63,10 +66,15 @@ services:
       DB_USER: postgres
       DB_PASSWORD: password
       DJANGO_DEBUG: "True"
+      JWT_SECRET: local-dev-secret-change-me
+      REDIS_URL: redis://redis:6379/0
+      CORE_DB_SCHEMA: policy
     ports:
       - "8000:8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     restart: unless-stopped
 
